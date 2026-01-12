@@ -1,70 +1,131 @@
 import { useState } from "react";
-import { submitExpense } from "../services/expenseService";
-import './form.css';
+import "./form.css";
 
-const ExpenseForm = () => {
+function App() {
   const [form, setForm] = useState({
     expenseDate: "",
     category: "",
     amount: "",
-    description: "",
+    description: ""
   });
 
   const [errors, setErrors] = useState({});
-  const [success, setSuccess] = useState("");
+  const [message, setMessage] = useState("");
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
     setErrors({ ...errors, [e.target.name]: "" });
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSuccess("");
+  const validate = () => {
+    let newErrors = {};
+
+    if (!form.expenseDate) newErrors.expenseDate = "Date is required";
+    if (!form.category) newErrors.category = "Category is required";
+
+    if (!form.amount) {
+      newErrors.amount = "Amount is required";
+    } else if (Number(form.amount) <= 0) {
+      newErrors.amount = "Amount must be greater than 0";
+    }
+
+    if (!form.description.trim()) {
+      newErrors.description = "Description is required";
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const submitExpense = async () => {
+    setMessage("");
+
+    if (!validate()) return;
 
     try {
-      await submitExpense(form);
-      setSuccess("Expense submitted successfully ✅");
-      setForm({ expenseDate: "", category: "", amount: "", description: "" });
-      setErrors({});
+      const res = await fetch("http://localhost:8080/api/claims", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form)
+      });
+
+      if (!res.ok) {
+        setMessage("❌ Error submitting expense");
+      } else {
+        setMessage("✅ Expense submitted successfully");
+        setForm({
+          expenseDate: "",
+          category: "",
+          amount: "",
+          description: ""
+        });
+      }
     } catch (err) {
-      setErrors(err);
+      setMessage("❌ Server not reachable");
     }
   };
 
   return (
-    <div style={{ width: "400px", margin: "40px auto" }}>
-      <h2>Expense Claim</h2>
+    <div className="container">
+      <div className="card">
+        <h2>Expense Claim Form</h2>
 
-      <form onSubmit={handleSubmit}>
         <label>Date</label>
-        <input type="date" name="expenseDate" value={form.expenseDate} onChange={handleChange} />
-        <p style={{ color: "red" }}>{errors.expenseDate}</p>
+        <input
+          type="date"
+          name="expenseDate"
+          value={form.expenseDate}
+          onChange={handleChange}
+        />
+        {errors.expenseDate && (
+          <small className="error">{errors.expenseDate}</small>
+        )}
 
         <label>Category</label>
-        <select name="category" value={form.category} onChange={handleChange}>
+        <select
+          name="category"
+          value={form.category}
+          onChange={handleChange}
+        >
           <option value="">Select Category</option>
-          <option value="Travel">Travel</option>
-          <option value="Meals">Meals</option>
-          <option value="Office Supplies">Office Supplies</option>
-          <option value="Other">Other</option>
+          <option>Travel</option>
+          <option>Meals</option>
+          <option>Office Supplies</option>
+          <option>Other</option>
         </select>
-        <p style={{ color: "red" }}>{errors.category}</p>
+        {errors.category && (
+          <small className="error">{errors.category}</small>
+        )}
 
         <label>Amount</label>
-        <input type="number" name="amount" value={form.amount} onChange={handleChange} />
-        <p style={{ color: "red" }}>{errors.amount}</p>
+        <input
+          type="number"
+          name="amount"
+          placeholder="Enter amount"
+          value={form.amount}
+          onChange={handleChange}
+        />
+        {errors.amount && <small className="error">{errors.amount}</small>}
 
         <label>Description</label>
-        <textarea name="description" value={form.description} onChange={handleChange}></textarea>
-        <p style={{ color: "red" }}>{errors.description}</p>
+        <textarea
+          name="description"
+          placeholder="Enter description"
+          value={form.description}
+          onChange={handleChange}
+        />
+        {errors.description && (
+          <small className="error">{errors.description}</small>
+        )}
 
-        <button type="submit">Submit</button>
-      </form>
+        <button className="submit-btn" onClick={submitExpense}>
+          Submit Expense
+        </button>
 
-      {success && <p style={{ color: "green" }}>{success}</p>}
+        {message && <p className="message">{message}</p>}
+      </div>
     </div>
   );
-};
+}
 
-export default ExpenseForm;
+export default App;
